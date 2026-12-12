@@ -1,0 +1,48 @@
+{
+  "name": "@skuldai/test",
+  "version": "0.1.0",
+  "description": "Test helper of the Skuld tests convention: a recording unsafe for @codeinkit/flows actions, step lookup without exports, and a deterministic side-effects report.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./jest-reporter": { "types": "./dist/jest-reporter.d.ts", "default": "./dist/jest-reporter.js" },
+    "./vitest-reporter": { "types": "./dist/vitest-reporter.d.ts", "default": "./dist/vitest-reporter.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE", "VERSION"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run test:jest && npm run test:vitest",
+    "test:jest": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "test:vitest": "vitest run",
+    "test:determinism": "npm run build && NODE_OPTIONS=--experimental-vm-modules jest --selectProjects unit -t 'reporter determinism'"
+  },
+  "peerDependencies": {
+    "@codeinkit/flows": "4.0.0-alpha.1",
+    "@codeinkit/flows-hoa": "0.2.0-alpha.1",
+    "jest": ">=29",
+    "vitest": ">=2"
+  },
+  "peerDependenciesMeta": {
+    "@codeinkit/flows": { "optional": true },
+    "@codeinkit/flows-hoa": { "optional": true },
+    "jest": { "optional": true },
+    "vitest": { "optional": true }
+  },
+  "devDependencies": {
+    "@codeinkit/flows": "4.0.0-alpha.1",
+    "@codeinkit/flows-hoa": "0.2.0-alpha.1",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.12.2",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.7"
+  }
+}
