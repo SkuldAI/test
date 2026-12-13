@@ -4,7 +4,7 @@
  */
 import { emit, currentTest, reportEnabled } from './channel.js';
 import type { MutatingOverride } from './access.js';
-import { resolveHoaApi, wrappersOf, HOA_SYMBOL } from './hoa.js';
+import { resolveHoaApi, wrappersOf } from './hoa.js';
 import type { AnyAction, HoaApi } from './hoa.js';
 import { Recorder } from './recorder.js';
 import type { Effect, StepContext } from './recorder.js';
@@ -429,5 +429,3 @@ export function skuldTest(options: SkuldTestOptions): SkuldTest {
     },
   };
 }
-
-export { HOA_SYMBOL };

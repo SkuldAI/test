@@ -12,7 +12,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createAccessClassifier, responseAccess } from './access.js';
 import type { Access, MutatingOverride } from './access.js';
 import { emit, currentTest, nextId, reportEnabled } from './channel.js';
-import { snapshotArgs, snapshotValue } from './snapshot.js';
+import { snapshotArgs } from './snapshot.js';
 
 export type EffectKind = 'port' | 'state' | 'response';
 
@@ -351,6 +351,3 @@ export class Recorder {
     return proxy;
   }
 }
-
-/** Kept for symmetry with snapshotArgs: a single value, capped and redacted. */
-export { snapshotValue };
