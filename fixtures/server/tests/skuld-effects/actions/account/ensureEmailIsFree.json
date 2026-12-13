@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "helper": "@skuldai/test 0.1.0",
+  "action": "account/ensureEmailIsFree",
+  "sources": {
+    "action": "sha256:1d25605ada8bf3858dff7f4256edf706a873edcdc4fe95de24e93ae18e8935fd",
+    "tests": [
+      "sha256:3ba85a53df86f3af62e29998e4c9373a72b49a49e1b8f45f3ef634db2d5df305"
+    ]
+  },
+  "suites": [
+    {
+      "name": "ensureEmailIsFree",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@throws {HttpError} 409 - stops when the email is taken",
+          "covers": [
+            "@throws {HttpError} 409"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "ensureEmailIsFree",
+              "kind": "port",
+              "target": "models.Account.findOne",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "returns the data unchanged when no account uses the email",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "ensureEmailIsFree",
+              "kind": "port",
+              "target": "models.Account.findOne",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -119,7 +119,8 @@ describe('recording ports', () => {
   });
 
   it('calls port methods with the real object as `this`, so Map ports and private state work', () => {
-    const t = make({ cache: new Map<string, number>(), plain: { n: 2, double() { return this.n * 2; } } });
+    const plain = { n: 2, double() { return this.n * 2; } };
+    const t = make({ cache: new Map<string, number>(), plain });
     t.unsafe.cache.set('a', 1);
     expect(t.unsafe.cache.get('a')).toBe(1);
     expect(t.unsafe.cache.size).toBe(1);

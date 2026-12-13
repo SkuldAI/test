@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "helper": "@skuldai/test 0.1.0",
+  "flow": "note/submit_note",
+  "sources": {
+    "flow": "sha256:bbfea4b2a9241896500ee13ded65854f5b2b39c746c66bdee308b55e1a9f784d",
+    "tests": [
+      "sha256:06f0d8f06e4003d3d2934d1d3a897c40bdba1fb3e011d1537df3ca4c564ebe8a"
+    ]
+  },
+  "suites": [
+    {
+      "name": "prepareNote",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "trims the title onto data.note",
+          "covers": [],
+          "status": "passed",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "name": "showPending",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@effect store.dispatch - marks the store busy",
+          "covers": [
+            "@effect store.dispatch"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "showPending",
+              "kind": "port",
+              "target": "store.dispatch",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saveNoteOnServer",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@effect server.call - saves the prepared note once",
+          "covers": [
+            "@effect server.call"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "saveNoteOnServer",
+              "kind": "port",
+              "target": "server.call",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveNoteOnServer",
+              "kind": "state",
+              "target": "state.savedId",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "falls back to rollbackAndExplain and ends the flow when the server fails",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "saveNoteOnServer",
+              "kind": "port",
+              "target": "server.call",
+              "access": "write",
+              "outcome": "threw",
+              "count": 1
+            },
+            {
+              "action": "saveNoteOnServer",
+              "kind": "port",
+              "target": "store.dispatch",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveNoteOnServer",
+              "kind": "port",
+              "target": "toast.show",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showPending",
+              "kind": "port",
+              "target": "store.dispatch",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "showSaved",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@effect nav.back - confirms and goes back to the list",
+          "covers": [
+            "@effect nav.back"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "showSaved",
+              "kind": "port",
+              "target": "nav.back",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showSaved",
+              "kind": "port",
+              "target": "store.dispatch",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showSaved",
+              "kind": "port",
+              "target": "toast.show",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "note/submit_note",
+      "kind": "flow",
+      "cases": [
+        {
+          "name": "declares the dom trigger",
+          "covers": [],
+          "status": "passed",
+          "effects": []
+        },
+        {
+          "name": "saves the note, confirms and goes back",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "saveNoteOnServer",
+              "kind": "port",
+              "target": "server.call",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveNoteOnServer",
+              "kind": "state",
+              "target": "state.savedId",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showPending",
+              "kind": "port",
+              "target": "store.dispatch",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showSaved",
+              "kind": "port",
+              "target": "nav.back",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showSaved",
+              "kind": "port",
+              "target": "store.dispatch",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showSaved",
+              "kind": "port",
+              "target": "toast.show",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "note/submit_note: errors",
+      "kind": "flow",
+      "cases": [
+        {
+          "name": "rolls back and never shows \"Saved\" when the server fails",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "saveNoteOnServer",
+              "kind": "port",
+              "target": "server.call",
+              "access": "write",
+              "outcome": "threw",
+              "count": 1
+            },
+            {
+              "action": "saveNoteOnServer",
+              "kind": "port",
+              "target": "store.dispatch",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveNoteOnServer",
+              "kind": "port",
+              "target": "toast.show",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showPending",
+              "kind": "port",
+              "target": "store.dispatch",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

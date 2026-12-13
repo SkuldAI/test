@@ -1,0 +1,496 @@
+{
+  "schema": 1,
+  "helper": "@skuldai/test 0.1.0",
+  "flow": "account/create",
+  "sources": {
+    "flow": "sha256:46a23527793b24311d079bf22c4a238b286642117510c8633e0b46c6697c195c",
+    "tests": [
+      "sha256:718cff6413617f43634b22398924aaf3150f54d9c85ef285071e41927a714478"
+    ]
+  },
+  "suites": [
+    {
+      "name": "readBody",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "parses the JSON body onto data.body",
+          "covers": [],
+          "status": "passed",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "name": "validateAccountInput",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@throws {HttpError} 400 - rejects a missing email",
+          "covers": [
+            "@throws {HttpError} 400"
+          ],
+          "status": "passed",
+          "effects": []
+        },
+        {
+          "name": "puts the trimmed email and name on data.input",
+          "covers": [],
+          "status": "passed",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "name": "ensureEmailIsFree",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "lets a new email through after one lookup",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "ensureEmailIsFree",
+              "kind": "port",
+              "target": "models.Account.findOne",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saveAccount",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@effect models.Account.create - stores the account once",
+          "covers": [
+            "@effect models.Account.create"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 2
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "log.info",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "models.Account.create",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "state",
+              "target": "state.account",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "claims the Idempotency-Key through its wrapper",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "ensureEmailIsFree",
+              "kind": "port",
+              "target": "models.Account.findOne",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 4
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "idempotency.claim",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "idempotency.set",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "log.info",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "models.Account.create",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "state",
+              "target": "state.account",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "keeps the account on unsafe.state",
+          "covers": [
+            "@writes state.account"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "ensureEmailIsFree",
+              "kind": "port",
+              "target": "models.Account.findOne",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 2
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "log.info",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "models.Account.create",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "state",
+              "target": "state.account",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "recordSignup",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@effect models.AuditEntry.save - writes one audit entry",
+          "covers": [
+            "@effect models.AuditEntry.save"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "recordSignup",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "recordSignup",
+              "kind": "port",
+              "target": "models.AuditEntry.new",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "recordSignup",
+              "kind": "port",
+              "target": "models.AuditEntry.save",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sendWelcomeEmail",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@effect mailer.send - sends one welcome mail",
+          "covers": [
+            "@effect mailer.send"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "sendWelcomeEmail",
+              "kind": "port",
+              "target": "mailer.send",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "formatAccount",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "answers 201 with the public account",
+          "covers": [],
+          "status": "passed",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "name": "account/create",
+      "kind": "flow",
+      "cases": [
+        {
+          "name": "creates the account and answers 201",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "ensureEmailIsFree",
+              "kind": "port",
+              "target": "models.Account.findOne",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "recordSignup",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "recordSignup",
+              "kind": "port",
+              "target": "models.AuditEntry.new",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "recordSignup",
+              "kind": "port",
+              "target": "models.AuditEntry.save",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 2
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "log.info",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "models.Account.create",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "state",
+              "target": "state.account",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "sendWelcomeEmail",
+              "kind": "port",
+              "target": "mailer.send",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "declares POST /api/account",
+          "covers": [],
+          "status": "passed",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "name": "account/create: errors",
+      "kind": "flow",
+      "cases": [
+        {
+          "name": "answers 400 for a missing email and writes nothing",
+          "covers": [],
+          "status": "passed",
+          "effects": []
+        },
+        {
+          "name": "answers 409 for a taken email and writes nothing",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "ensureEmailIsFree",
+              "kind": "port",
+              "target": "models.Account.findOne",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "keeps the account when the welcome mail fails",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "ensureEmailIsFree",
+              "kind": "port",
+              "target": "models.Account.findOne",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "recordSignup",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "recordSignup",
+              "kind": "port",
+              "target": "models.AuditEntry.new",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "recordSignup",
+              "kind": "port",
+              "target": "models.AuditEntry.save",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 2
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "log.info",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "port",
+              "target": "models.Account.create",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "saveAccount",
+              "kind": "state",
+              "target": "state.account",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "sendWelcomeEmail",
+              "kind": "port",
+              "target": "mailer.send",
+              "access": "write",
+              "outcome": "threw",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

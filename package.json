@@ -19,9 +19,13 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run test:jest && npm run test:vitest",
-    "test:jest": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "pretest:jest": "npm run build",
+    "test:jest": "NODE_OPTIONS='--experimental-vm-modules --no-warnings' jest",
+    "pretest:vitest": "npm run build",
     "test:vitest": "vitest run",
-    "test:determinism": "npm run build && NODE_OPTIONS=--experimental-vm-modules jest --selectProjects unit -t 'reporter determinism'"
+    "pretest:determinism": "npm run build",
+    "test:determinism": "NODE_OPTIONS='--experimental-vm-modules --no-warnings' jest tests/reporter.e2e.test.ts && vitest run tests/reporter.e2e.test.ts",
+    "report:fixtures": "npm run build && cd fixtures/server && SKULD_TEST_REPORT=1 NODE_OPTIONS='--experimental-vm-modules --no-warnings' jest --config jest.config.cjs && cd ../client && SKULD_TEST_REPORT=1 vitest run --config vitest.config.ts"
   },
   "peerDependencies": {
     "@codeinkit/flows": "4.0.0-alpha.1",

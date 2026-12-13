@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "helper": "@skuldai/test 0.1.0",
+  "action": "note/showSaved",
+  "sources": {
+    "action": "sha256:1cace8bb54a967322d70b6a72082a0c7300662514b4e3c9ba4c7be35ee054be6",
+    "tests": [
+      "sha256:52bb90c091d1b8168da2e46ca9e482184257eef931fc26bf85bfde6f5bd73658"
+    ]
+  },
+  "suites": [
+    {
+      "name": "showSaved",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@effect toast.show - tells the user the note is saved",
+          "covers": [
+            "@effect toast.show"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "showSaved",
+              "kind": "port",
+              "target": "nav.back",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showSaved",
+              "kind": "port",
+              "target": "store.dispatch",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "showSaved",
+              "kind": "port",
+              "target": "toast.show",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
