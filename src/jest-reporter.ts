@@ -3,15 +3,21 @@
  *
  *   reporters: ['default', ['@skuldai/test/jest-reporter', { root: '<rootDir>' }]]
  *
- * It writes `<root>/tests/skuld-effects/**` only when SKULD_TEST_REPORT=1.
+ * It writes `<root>/tests/skuld-effects/**` only when SKULD_TEST_REPORT=1. A full run (no test
+ * name or path filter, not interrupted) also deletes the reports of flows that no longer exist.
+ *
+ * The class is the default export. In the CommonJS build it is also `module.exports` itself, so
+ * `require('@skuldai/test/jest-reporter')` gives the class (with `.default` pointing at it).
  */
 import * as path from 'node:path';
 
 import { channelDir, clearChannel, drainChannel, reportEnabled } from './channel.js';
+import { decideFullRunJest, pruneMessage, pruneStaleReports } from './prune.js';
+import type { JestRunConfigLike, JestRunResultLike } from './prune.js';
 import { buildReports, writeReports } from './report.js';
 import type { CaseResult, CaseStatus, ReporterOptions } from './report.js';
 
-interface JestGlobalConfigLike {
+interface JestGlobalConfigLike extends JestRunConfigLike {
   rootDir?: string;
 }
 
@@ -21,7 +27,7 @@ interface JestAssertionResultLike {
   status: string;
 }
 
-interface JestAggregatedResultLike {
+interface JestAggregatedResultLike extends JestRunResultLike {
   testResults?: Array<{ testFilePath: string; testResults?: JestAssertionResultLike[] }>;
 }
 
@@ -34,9 +40,11 @@ function statusOf(status: string): CaseStatus {
 export default class SkuldJestReporter {
   private readonly root: string;
   private readonly options: ReporterOptions;
+  private readonly globalConfig: JestGlobalConfigLike;
 
   constructor(globalConfig: JestGlobalConfigLike = {}, options: ReporterOptions = {}) {
     this.options = options ?? {};
+    this.globalConfig = globalConfig ?? {};
     const rootDir = globalConfig.rootDir ?? process.cwd();
     this.root = path.resolve(rootDir, (this.options.root ?? '.').replace(/<rootDir>/g, rootDir));
   }
@@ -56,6 +64,13 @@ export default class SkuldJestReporter {
       }
     }
 
-    writeReports(this.root, buildReports({ root: this.root, options: this.options, cases, records, joiner: ' ' }));
+    const reports = buildReports({ root: this.root, options: this.options, cases, records, joiner: ' ' });
+    writeReports(this.root, reports);
+
+    // only a full run may delete: a filtered or interrupted run says nothing about the other flows
+    if (decideFullRunJest(this.globalConfig, results).full) {
+      const deleted = pruneStaleReports({ root: this.root, options: this.options, keep: reports.keys() });
+      if (deleted.length > 0) console.log(pruneMessage(deleted));
+    }
   }
 }
