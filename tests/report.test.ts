@@ -52,7 +52,7 @@ function sample(root: string) {
     eff('2', save, 'createNote', 'models.Note.save', 'write'),
     eff('3', save, 'createNote', 'models.Note.new', 'read'),
     eff('4', save, 'createNote', 'models.Note.save', 'write'),
-    eff('5', save, 'createNote', 'idempotency.claim', 'write'),
+    eff('5', save, 'createNote', 'idempotency.claim', 'write', { wrapper: 'withIdempotency' }),
     eff('6', save, 'createNote', 'state.note', 'write'),
     eff('7', 'createNote when saving fails loudly', 'createNote', 'models.Note.save', 'write'),
     { t: 'o', id: '7', outcome: 'threw' },
@@ -94,7 +94,7 @@ describe('buildReports', () => {
               covers: ['@effect models.Note.save', '@writes state.note'],
               status: 'passed',
               effects: [
-                { action: 'createNote', kind: 'port', target: 'idempotency.claim', access: 'write', outcome: 'ok', count: 1 },
+                { action: 'createNote', kind: 'port', target: 'idempotency.claim', access: 'write', outcome: 'ok', count: 1, wrapper: 'withIdempotency' },
                 { action: 'createNote', kind: 'port', target: 'models.Note.new', access: 'read', outcome: 'ok', count: 1 },
                 { action: 'createNote', kind: 'port', target: 'models.Note.save', access: 'write', outcome: 'ok', count: 2 },
                 { action: 'createNote', kind: 'state', target: 'state.note', access: 'write', outcome: 'ok', count: 1 },
@@ -123,7 +123,9 @@ describe('buildReports', () => {
 
     // fixed key order
     expect(Object.keys(JSON.parse(text))).toEqual(['schema', 'helper', 'flow', 'sources', 'suites']);
-    expect(text).toContain('{\n              "action": "createNote",\n              "kind": "port",\n              "target": "idempotency.claim",\n              "access": "write",\n              "outcome": "ok",\n              "count": 1\n            }');
+    expect(text).toContain('{\n              "action": "createNote",\n              "kind": "port",\n              "target": "idempotency.claim",\n              "access": "write",\n              "outcome": "ok",\n              "count": 1,\n              "wrapper": "withIdempotency"\n            }');
+    // no wrapper: the key is left out
+    expect(text).toContain('"target": "models.Note.save",\n              "access": "write",\n              "outcome": "ok",\n              "count": 2\n            }');
 
     expect(JSON.parse(reports.get('tests/skuld-effects/actions/account/getUser.json') as string)).toEqual({
       schema: 1,
@@ -211,6 +213,60 @@ describe('buildReports', () => {
     expect(tagOfCaseName('@writes state.account')).toBe('@writes state.account');
     expect(tagOfCaseName('writes the note once')).toBeUndefined();
     expect(tagOfCaseName('@ not a tag')).toBeUndefined();
+  });
+});
+
+describe('the wrapper field', () => {
+  const build = (root: string, records: ChannelRecord[]) => {
+    const file = path.join(root, 'tests/flows/note/create_note.test.ts');
+    const text = buildReports({ root, cases: [{ file, titles: ['createNote', 'saves'], status: 'passed' }], records, joiner: ' ' }).get('tests/skuld-effects/note/create_note.json') as string;
+    return { text, effects: JSON.parse(text).suites[0].cases[0].effects as Array<Record<string, unknown>> };
+  };
+  const records = (root: string): ChannelRecord[] => {
+    const file = path.join(root, 'tests/flows/note/create_note.test.ts');
+    const eff = (id: string, target: string, access: string, wrapper?: string): ChannelRecord =>
+      ({ t: 'e', id, file, name: 'createNote saves', inst: 'i', action: 'createNote', kind: 'port', target, access, outcome: 'ok', ...(wrapper ? { wrapper } : {}) });
+    return [
+      { t: 'f', file, flow: FLOW, steps: ['createNote'] },
+      eff('1', 'clock.now', 'read', 'withRetry'),
+      eff('2', 'clock.now', 'read'),
+      eff('3', 'clock.now', 'read', 'withIdempotency'),
+      eff('4', 'clock.now', 'read', 'withRetry'),
+      eff('5', 'idempotency.claim', 'write', 'withIdempotency'),
+      eff('6', 'models.Note.save', 'write'),
+    ];
+  };
+
+  it('is the last key of an effect a wrapper made, and is left out of an effect the action made', () => {
+    const root = project();
+    const { effects } = build(root, records(root));
+
+    // the same target is counted per wrapper; the action's own calls come first, then the wrappers by name
+    expect(effects).toEqual([
+      { action: 'createNote', kind: 'port', target: 'clock.now', access: 'read', outcome: 'ok', count: 1 },
+      { action: 'createNote', kind: 'port', target: 'clock.now', access: 'read', outcome: 'ok', count: 1, wrapper: 'withIdempotency' },
+      { action: 'createNote', kind: 'port', target: 'clock.now', access: 'read', outcome: 'ok', count: 2, wrapper: 'withRetry' },
+      { action: 'createNote', kind: 'port', target: 'idempotency.claim', access: 'write', outcome: 'ok', count: 1, wrapper: 'withIdempotency' },
+      { action: 'createNote', kind: 'port', target: 'models.Note.save', access: 'write', outcome: 'ok', count: 1 },
+    ]);
+    expect(effects.map((e) => Object.keys(e))).toEqual([
+      ['action', 'kind', 'target', 'access', 'outcome', 'count'],
+      ['action', 'kind', 'target', 'access', 'outcome', 'count', 'wrapper'],
+      ['action', 'kind', 'target', 'access', 'outcome', 'count', 'wrapper'],
+      ['action', 'kind', 'target', 'access', 'outcome', 'count', 'wrapper'],
+      ['action', 'kind', 'target', 'access', 'outcome', 'count'],
+    ]);
+  });
+
+  it('gives the same bytes on a second run and whatever the order of the records', () => {
+    const root = project();
+    const list = records(root);
+    const first = build(root, list).text;
+
+    expect(build(root, list).text).toBe(first);
+    expect(build(root, [list[0] as ChannelRecord, ...list.slice(1).reverse()]).text).toBe(first);
+    expect(first).not.toContain('"wrapper": null');
+    expect(first).not.toContain('"wrapper": ""');
   });
 });
 

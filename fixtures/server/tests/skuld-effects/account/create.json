@@ -79,7 +79,8 @@
               "target": "clock.now",
               "access": "read",
               "outcome": "ok",
-              "count": 2
+              "count": 2,
+              "wrapper": "withIdempotency"
             },
             {
               "action": "saveAccount",
@@ -126,7 +127,8 @@
               "target": "clock.now",
               "access": "read",
               "outcome": "ok",
-              "count": 4
+              "count": 4,
+              "wrapper": "withIdempotency"
             },
             {
               "action": "saveAccount",
@@ -134,7 +136,8 @@
               "target": "idempotency.claim",
               "access": "write",
               "outcome": "ok",
-              "count": 1
+              "count": 1,
+              "wrapper": "withIdempotency"
             },
             {
               "action": "saveAccount",
@@ -142,7 +145,8 @@
               "target": "idempotency.set",
               "access": "write",
               "outcome": "ok",
-              "count": 1
+              "count": 1,
+              "wrapper": "withIdempotency"
             },
             {
               "action": "saveAccount",
@@ -191,7 +195,8 @@
               "target": "clock.now",
               "access": "read",
               "outcome": "ok",
-              "count": 2
+              "count": 2,
+              "wrapper": "withIdempotency"
             },
             {
               "action": "saveAccount",
@@ -342,7 +347,8 @@
               "target": "clock.now",
               "access": "read",
               "outcome": "ok",
-              "count": 2
+              "count": 2,
+              "wrapper": "withIdempotency"
             },
             {
               "action": "saveAccount",
@@ -454,7 +460,8 @@
               "target": "clock.now",
               "access": "read",
               "outcome": "ok",
-              "count": 2
+              "count": 2,
+              "wrapper": "withIdempotency"
             },
             {
               "action": "saveAccount",

@@ -94,3 +94,37 @@ export function wrappersOf(step: AnyAction, api: HoaApi): string[] {
   }
   return names;
 }
+
+/**
+ * Stack frame names of a wrapped step: the name of every wrapper function in the tree maps to
+ * its wrapper name (`'withRetry(save)'` => `'withRetry'`), the name of every wrapped action maps
+ * to null. The recorder walks a call's stack with it to tell a call the wrapper made itself
+ * from a call the wrapped action made.
+ *
+ * Undefined when the step has no wrapper, or when a wrapped action has no name (its frames
+ * could not be told from anything else, so nothing is said about such a step).
+ */
+export function wrapperFrames(step: AnyAction, api: HoaApi): ReadonlyMap<string, string | null> | undefined {
+  if (!api.getHoaMeta(step)) return undefined;
+
+  const frames = new Map<string, string | null>();
+  const seen = new Set<unknown>();
+  let complete = true;
+
+  const visit = (fn: unknown, depth: number): void => {
+    if (typeof fn !== 'function' || seen.has(fn) || depth > 100) return;
+    seen.add(fn);
+    const meta = api.getHoaMeta(fn);
+    if (!meta) {
+      if (fn.name) frames.set(fn.name, null); // an action wins over a wrapper of the same name
+      else complete = false;
+      return;
+    }
+    if (!fn.name) complete = false;
+    else if (!frames.has(fn.name)) frames.set(fn.name, meta.wrapper);
+    for (const inner of meta.inner) visit(inner, depth + 1);
+  };
+  visit(step, 0);
+
+  return complete ? frames : undefined;
+}

@@ -1,5 +1,6 @@
 /** The recording unsafe: ports, model classes, state, res, access, redaction, frozen ports. */
 import { Flows, deepFreeze } from '@codeinkit/flows';
+import { createMemoryIdempotencyStore, defineHoa, withFallback, withIdempotency, withRetry } from '@codeinkit/flows-hoa';
 
 import { REDACTED, WRITE_VERBS, isWriteMethod, skuldTest } from '../src/index';
 import type { SkuldTestOptions } from '../src/index';
@@ -257,5 +258,149 @@ describe('state and res', () => {
 
   it('refuses a scope key that collides with a port, as the engine does', () => {
     expect(() => make({ log: {} }, { scope: { log: {} } })).toThrow('unsafe key "log" collides with a port');
+  });
+});
+
+describe('wrapper: who made the call', () => {
+  const ports = () => ({
+    clock: { now: () => 1 },
+    db: { save: async (_doc?: unknown) => undefined, find: async () => null, fail: async () => { throw new Error('down'); } },
+    idempotency: createMemoryIdempotencyStore(),
+    log: { info: () => undefined },
+  });
+  const pick = (effects: Array<{ target: string; wrapper?: string }>) => effects.map((e) => `${e.target}${e.wrapper ? ` <${e.wrapper}>` : ''}`).sort();
+
+  async function charge(data: { key?: string }, unsafe: any) {
+    await unsafe.db.find();
+    await storeCharge(unsafe);
+    unsafe.state.charged = true;
+    return { ok: true };
+  }
+  // a helper the action awaits is still the action
+  async function storeCharge(unsafe: any) {
+    await Promise.resolve();
+    await unsafe.db.save({});
+  }
+  const idempotent = () => withIdempotency(charge as any, { scope: 'pay', key: (data: any) => data.key, fingerprint: () => 'same' });
+
+  it('names the wrapper on the calls withIdempotency makes itself, and leaves the action\'s own calls without the key', async () => {
+    const t = make(ports(), { flow: { id: 'pay/charge', module: { default: [idempotent()] } } });
+    await t.runStep('charge', { key: 'k1' });
+
+    expect(pick(t.effects())).toEqual([
+      'clock.now <withIdempotency>', 'clock.now <withIdempotency>', 'clock.now <withIdempotency>', 'clock.now <withIdempotency>',
+      'db.find', 'db.save', 'idempotency.claim <withIdempotency>', 'idempotency.set <withIdempotency>', 'state.charged',
+    ]);
+    const claim = t.effects().find((e) => e.target === 'idempotency.claim');
+    expect(claim).toMatchObject({ action: 'charge', access: 'write', wrapper: 'withIdempotency', hoa: ['withIdempotency'] });
+    const save = t.effects().find((e) => e.target === 'db.save') as object;
+    expect('wrapper' in save).toBe(false); // absent, not undefined
+    expect(save).toMatchObject({ action: 'charge', hoa: ['withIdempotency'] });
+  });
+
+  it('gives the same answer for a run on the engine', async () => {
+    const t = make(ports(), { flow: { id: 'pay/charge', module: { default: [idempotent()] } } });
+    await t.runFlow({ key: 'k2' });
+
+    expect(pick(t.effects().filter((e) => e.target !== 'clock.now'))).toEqual([
+      'db.find', 'db.save', 'idempotency.claim <withIdempotency>', 'idempotency.set <withIdempotency>', 'state.charged',
+    ]);
+    expect(t.effects().filter((e) => e.target === 'clock.now').every((e) => e.wrapper === 'withIdempotency')).toBe(true);
+  });
+
+  it('names the nearest wrapper when wrappers are nested', async () => {
+    let calls = 0;
+    async function flaky(_data: object, unsafe: any) {
+      calls += 1;
+      await unsafe.db.find();
+      if (calls === 1) await unsafe.db.fail();
+      return { ok: true };
+    }
+    const step = withRetry(withIdempotency(flaky as any, { scope: 'x', key: () => 'k', fingerprint: () => 'f' }), { maxAttempts: 2, backoffMs: 1, jitter: false, idempotent: 'via-key' });
+    const t = make({ ...ports(), clock: { now: () => 1, sleep: async () => undefined } }, { flow: { id: 'x/flaky', module: { default: [step] } } });
+    await t.runStep('flaky', {});
+
+    const byWrapper = (wrapper: string | undefined) => [...new Set(t.effects().filter((e) => e.wrapper === wrapper).map((e) => e.target))].sort();
+    expect(byWrapper(undefined)).toEqual(['db.fail', 'db.find']);
+    expect(byWrapper('withRetry')).toEqual(['clock.now', 'clock.sleep']);
+    expect(byWrapper('withIdempotency')).toEqual(['clock.now', 'idempotency.claim', 'idempotency.delete', 'idempotency.set']);
+  });
+
+  it('treats the fallback of withFallback as an action, and a custom defineHoa wrapper as a wrapper', async () => {
+    async function primary(_data: object, unsafe: any) { await unsafe.db.fail(); }
+    async function backup(_data: object, unsafe: any) { await unsafe.db.save({}); return { ok: true }; }
+    const withAudit = (action: any) => defineHoa(async (data: any, unsafe: any, ctx: any) => {
+      unsafe.log.info('before');
+      return action(data, unsafe, ctx);
+    }, { wrapper: 'withAudit', inner: [action] });
+
+    const t = make(ports(), { flow: { id: 'x/primary', module: { default: [withAudit(withFallback(primary as any, backup as any))] } } });
+    await t.runStep('primary', {});
+
+    expect(pick(t.effects().filter((e) => e.target !== 'clock.now'))).toEqual(['db.fail', 'db.save', 'log.info <withAudit>']);
+    expect(t.effects().filter((e) => e.target === 'clock.now').every((e) => e.wrapper === 'withFallback')).toBe(true);
+  });
+
+  it('names no wrapper when it cannot know: an unwrapped step, `inner: true`, an unnamed action, a call outside the async chain', async () => {
+    const plain = make(ports(), { flow: { id: 'pay/charge', module: { default: [charge] } } });
+    await plain.runStep('charge', {});
+    expect(plain.effects().some((e) => 'wrapper' in e)).toBe(false);
+
+    const inner = make(ports(), { flow: { id: 'pay/charge', module: { default: [idempotent()] } } });
+    await inner.runStep('charge', { key: 'k' }, { inner: true });
+    expect(pick(inner.effects())).toEqual(['db.find', 'db.save', 'state.charged']);
+
+    const unnamed = make(ports(), { flow: { id: 'x/unnamed', module: { default: [withRetry(async (_d: object, unsafe: any) => { await unsafe.db.find(); return {}; }, { maxAttempts: 1, idempotent: true })] } } });
+    await unnamed.runStep({ index: 0 }, {});
+    expect(unnamed.effects().length).toBeGreaterThan(1);
+    expect(unnamed.effects().some((e) => 'wrapper' in e)).toBe(false);
+
+    // a .then callback has no stack back to the action or the wrapper: nothing is claimed
+    function chained(_data: object, unsafe: any) { return Promise.resolve().then(() => unsafe.db.save({})).then(() => ({})); }
+    const lost = make(ports(), { flow: { id: 'x/chained', module: { default: [withRetry(chained as any, { maxAttempts: 1, idempotent: true })] } } });
+    await lost.runStep('chained', {});
+    expect(lost.effects().find((e) => e.target === 'db.save')).not.toHaveProperty('wrapper');
+    expect(lost.effects().filter((e) => e.target === 'clock.now').every((e) => e.wrapper === 'withRetry')).toBe(true);
+  });
+
+  it('names no wrapper for a call a wrapper makes after an await in a helper of its own (it looks like a callback of the action)', async () => {
+    async function audit(unsafe: any) { await Promise.resolve(); unsafe.log.info('late'); }
+    async function work(_data: object, unsafe: any) { await unsafe.db.find(); return {}; }
+    const withAudit = (action: any) => defineHoa(async (data: any, unsafe: any, ctx: any) => {
+      unsafe.log.info('now');
+      await audit(unsafe);
+      return action(data, unsafe, ctx);
+    }, { wrapper: 'withAudit', inner: [action] });
+
+    const t = make(ports(), { flow: { id: 'x/work', module: { default: [withAudit(work)] } } });
+    await t.runStep('work', {});
+    expect(t.effects().map((e) => [e.target, e.wrapper])).toEqual([['log.info', 'withAudit'], ['log.info', undefined], ['db.find', undefined]]);
+  });
+
+  it('is not fooled by an action named like the recorder\'s own functions, and leaves Error.prepareStackTrace alone', async () => {
+    async function record(_data: object, unsafe: any) { await unsafe.db.save({}); unsafe.state.done = true; return {}; }
+    const before = { prepare: (Error as any).prepareStackTrace, limit: Error.stackTraceLimit };
+    const t = make(ports(), { flow: { id: 'x/record', module: { default: [withRetry(record as any, { maxAttempts: 1, idempotent: true })] } } });
+    await t.runStep('record', {});
+
+    expect(pick(t.effects())).toEqual(['clock.now <withRetry>', 'clock.now <withRetry>', 'db.save', 'state.done']);
+    expect((Error as any).prepareStackTrace).toBe(before.prepare);
+    expect(Error.stackTraceLimit).toBe(before.limit);
+  });
+
+  it('lets expectEffects ask for the wrapper, or for the action itself with null', async () => {
+    const t = make(ports(), { flow: { id: 'pay/charge', module: { default: [idempotent()] } } });
+    await t.runStep('charge', { key: 'k3' });
+
+    t.expectEffects([
+      { target: 'idempotency.claim', wrapper: 'withIdempotency' },
+      { target: 'idempotency.set', wrapper: 'withIdempotency' },
+      { target: 'db.save', wrapper: null },
+      { target: 'state.charged', wrapper: null },
+    ]);
+    expect(() => t.expectEffects([
+      { target: 'idempotency.claim', wrapper: null },
+      { target: 'idempotency.set' }, { target: 'db.save' }, { target: 'state.charged' },
+    ])).toThrow(/Extra \(recorded, not expected\): write idempotency\.claim \(by charge\) \(through withIdempotency\)/);
   });
 });

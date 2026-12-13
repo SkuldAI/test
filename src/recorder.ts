@@ -12,6 +12,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createAccessClassifier, responseAccess } from './access.js';
 import type { Access, MutatingOverride } from './access.js';
 import { emit, currentTest, nextId, reportEnabled } from './channel.js';
+import type { ChannelRecord } from './channel.js';
 import { snapshotArgs } from './snapshot.js';
 
 export type EffectKind = 'port' | 'state' | 'response';
@@ -28,11 +29,15 @@ export interface Effect {
   outcome: 'ok' | 'threw';
   /** wrappers around the step, outermost first, e.g. ['withIdempotency'] */
   hoa?: string[];
+  /** the wrapper that made the call itself, e.g. 'withIdempotency'. Absent when the action made it */
+  wrapper?: string;
 }
 
 export interface StepContext {
   action: string;
   hoa: readonly string[];
+  /** stack frame names of the wrapped step (see `wrapperFrames`), when it has wrappers */
+  frames?: ReadonlyMap<string, string | null>;
   /** index of the step in its flow, when known */
   index?: number;
   /** id of the flow the step belongs to */
@@ -49,6 +54,50 @@ const PASS_THROUGH = new Set([
   'constructor', 'toString', 'toLocaleString', 'valueOf', 'toJSON', 'inspect',
   'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'then', 'catch', 'finally',
 ]);
+
+/**
+ * The wrapper that is making the current call, read from the call stack. The nearest frame that
+ * is a wrapper function or a wrapped action decides:
+ *
+ * - an action frame: the action made the call (also after an `await`, also through its helpers);
+ * - a wrapper frame that is running right now: the wrapper made the call;
+ * - a wrapper frame that is only waiting (an async frame): unknown. A `.then` callback of the
+ *   action looks exactly like that, so no wrapper is named.
+ *
+ * `boundary` is the proxy trap; it and the frames above it are left out. Undefined when the
+ * action made the call and whenever the stack does not say: in doubt, no wrapper is named.
+ */
+function callingWrapper(frames: ReadonlyMap<string, string | null>, boundary: Function): string | undefined {
+  const ErrorCtor = Error as ErrorConstructor & { prepareStackTrace?: unknown; stackTraceLimit?: number };
+  if (typeof ErrorCtor.captureStackTrace !== 'function') return undefined;
+
+  interface Site { getFunctionName(): string | null; isAsync?: () => boolean }
+  const previousPrepare = ErrorCtor.prepareStackTrace;
+  const previousLimit = ErrorCtor.stackTraceLimit;
+  let sites: unknown;
+  try {
+    ErrorCtor.stackTraceLimit = Infinity;
+    ErrorCtor.prepareStackTrace = (_error: unknown, list: Site[]) =>
+      list.map((site) => ({ name: site.getFunctionName(), waiting: typeof site.isAsync === 'function' ? site.isAsync() : true }));
+    const holder: { stack?: unknown } = {};
+    ErrorCtor.captureStackTrace(holder, boundary);
+    sites = holder.stack; // read here: the stack is formatted on first access
+  } catch {
+    sites = undefined;
+  } finally {
+    ErrorCtor.prepareStackTrace = previousPrepare;
+    ErrorCtor.stackTraceLimit = previousLimit;
+  }
+  if (!Array.isArray(sites)) return undefined;
+
+  for (const site of sites as Array<{ name: unknown; waiting: boolean }>) {
+    if (typeof site.name !== 'string') continue;
+    const found = frames.get(site.name);
+    if (found === undefined) continue;
+    return found !== null && !site.waiting ? found : undefined;
+  }
+  return undefined;
+}
 
 function isObjectLike(v: unknown): v is object {
   return v !== null && (typeof v === 'object' || typeof v === 'function');
@@ -131,7 +180,8 @@ export class Recorder {
     return running.run(ctx, fn);
   }
 
-  private record(kind: EffectKind, target: string, access: Access, args: readonly unknown[]): (outcome: 'threw') => void {
+  /** `boundary` is the proxy trap that saw the call: the stack is read from its caller down. */
+  private record(kind: EffectKind, target: string, access: Access, args: readonly unknown[], boundary: Function): (outcome: 'threw') => void {
     const ctx = running.getStore();
     const effect: Effect = {
       action: ctx ? ctx.action : UNKNOWN_ACTION,
@@ -142,6 +192,8 @@ export class Recorder {
       outcome: 'ok',
     };
     if (ctx && ctx.hoa.length > 0) effect.hoa = [...ctx.hoa];
+    const wrapper = ctx && ctx.frames ? callingWrapper(ctx.frames, boundary) : undefined;
+    if (wrapper !== undefined) effect.wrapper = wrapper;
     if (ctx) this.stepIndex.set(effect, { index: ctx.index, flow: ctx.flow });
     this.list.push(effect);
 
@@ -150,7 +202,9 @@ export class Recorder {
       const { file, name } = currentTest();
       if (file && name) {
         id = nextId();
-        emit({ t: 'e', id, file, name, inst: this.inst, action: effect.action, kind, target, access, outcome: 'ok' });
+        const record: Extract<ChannelRecord, { t: 'e' }> = { t: 'e', id, file, name, inst: this.inst, action: effect.action, kind, target, access, outcome: 'ok' };
+        if (wrapper !== undefined) record.wrapper = wrapper;
+        emit(record);
       }
     }
 
@@ -165,20 +219,21 @@ export class Recorder {
   /** `state`: every assignment or delete of `state.<key>` is a write effect. The object itself is used as is. */
   wrapState<S extends object>(state: S): S {
     const recorder = this;
-    return new Proxy(state, {
+    const handler: ProxyHandler<S> = {
       set(target, key, value) {
-        recorder.record('state', `state.${String(key)}`, 'write', [value]);
+        recorder.record('state', `state.${String(key)}`, 'write', [value], handler.set as Function);
         return Reflect.set(target, key, value);
       },
       defineProperty(target, key, descriptor) {
-        recorder.record('state', `state.${String(key)}`, 'write', 'value' in descriptor ? [descriptor.value] : []);
+        recorder.record('state', `state.${String(key)}`, 'write', 'value' in descriptor ? [descriptor.value] : [], handler.defineProperty as Function);
         return Reflect.defineProperty(target, key, descriptor);
       },
       deleteProperty(target, key) {
-        recorder.record('state', `state.${String(key)}`, 'write', []);
+        recorder.record('state', `state.${String(key)}`, 'write', [], handler.deleteProperty as Function);
         return Reflect.deleteProperty(target, key);
       },
-    });
+    };
+    return new Proxy(state, handler);
   }
 
   // ------------------------------------------------------------------ ports and res
@@ -266,7 +321,7 @@ export class Recorder {
       set(_shadow, key, value) {
         if (info.frozen) return false; // like a frozen object: a TypeError in strict mode
         if (info.kind === 'response' && typeof key === 'string') {
-          recorder.record('response', [...info.path, key].join('.'), 'write', [value]);
+          recorder.record('response', [...info.path, key].join('.'), 'write', [value], handler.set as Function);
         }
         return Reflect.set(raw, key, value, raw);
       },
@@ -314,7 +369,7 @@ export class Recorder {
 
       apply(_shadow, thisArg, args) {
         const rawThis = recorder.unwrap(thisArg);
-        const mark = recorder.record(info.kind, info.path.join('.'), recorder.accessOf(info, info.path), args);
+        const mark = recorder.record(info.kind, info.path.join('.'), recorder.accessOf(info, info.path), args, handler.apply as Function);
         let result: unknown;
         try {
           result = Reflect.apply(raw as Function, rawThis, args);
@@ -334,7 +389,7 @@ export class Recorder {
 
       construct(_shadow, args, newTarget) {
         const path = [...info.path, 'new'];
-        const mark = recorder.record(info.kind, path.join('.'), recorder.accessOf(info, path), args);
+        const mark = recorder.record(info.kind, path.join('.'), recorder.accessOf(info, path), args, handler.construct as Function);
         let instance: object;
         try {
           instance = Reflect.construct(raw as Function, args, newTarget === proxy ? (raw as Function) : newTarget);

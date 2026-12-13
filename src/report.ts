@@ -39,6 +39,8 @@ export interface ReportEffect {
   access: string;
   outcome: string;
   count: number;
+  /** the wrapper (HOA) that made the call itself. The key is left out when the action made it */
+  wrapper?: string;
 }
 
 export interface ReportCase {
@@ -54,7 +56,7 @@ export interface ReportSuite {
   cases: ReportCase[];
 }
 
-const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
+export const SOURCE_EXTENSIONS: readonly string[] = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
 const TEST_FILE = /^(flows|actions)\/(.+)\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
 /** Code point order: the same on every machine, unlike localeCompare. */
@@ -79,6 +81,17 @@ function findSource(dir: string, id: string): string | undefined {
     if (fs.existsSync(candidate)) return candidate;
   }
   return undefined;
+}
+
+/** The folders of a flows root, absolute: where the sources are, the tests, and the reports. */
+export function resolveLayout(rootDir: string, options?: ReporterOptions): { root: string; srcDir: string; testsDir: string; outDir: string } {
+  const root = path.resolve(rootDir);
+  return {
+    root,
+    srcDir: path.resolve(root, options?.srcDir ?? 'src'),
+    testsDir: path.resolve(root, options?.testsDir ?? 'tests'),
+    outDir: path.resolve(root, options?.outDir ?? path.join(options?.testsDir ?? 'tests', 'skuld-effects')),
+  };
 }
 
 /** `@effect models.Note.save - writes the note once` => `@effect models.Note.save` */
@@ -136,13 +149,21 @@ function replay(records: readonly ChannelRecord[]): { cases: Map<string, CaseDat
 function aggregate(data: CaseData | undefined): ReportEffect[] {
   const counted = new Map<string, ReportEffect>();
   for (const { record, outcome } of data?.effects.values() ?? []) {
-    const key = [record.action, record.kind, record.target, record.access, outcome].join('\u0000');
+    const wrapper = typeof record.wrapper === 'string' && record.wrapper !== '' ? record.wrapper : undefined;
+    const key = [record.action, record.kind, record.target, record.access, outcome, wrapper ?? ''].join('\u0000');
     const existing = counted.get(key);
-    if (existing) existing.count += 1;
-    else counted.set(key, { action: record.action, kind: record.kind, target: record.target, access: record.access, outcome, count: 1 });
+    if (existing) {
+      existing.count += 1;
+      continue;
+    }
+    // key order is the format: action, kind, target, access, outcome, count, then wrapper when there is one
+    const effect: ReportEffect = { action: record.action, kind: record.kind, target: record.target, access: record.access, outcome, count: 1 };
+    if (wrapper !== undefined) effect.wrapper = wrapper;
+    counted.set(key, effect);
   }
   return [...counted.values()].sort((a, b) =>
-    byText(a.action, b.action) || byText(a.target, b.target) || byText(a.access, b.access) || byText(a.kind, b.kind) || byText(a.outcome, b.outcome));
+    byText(a.action, b.action) || byText(a.target, b.target) || byText(a.access, b.access) || byText(a.kind, b.kind) || byText(a.outcome, b.outcome)
+    || byText(a.wrapper ?? '', b.wrapper ?? '')); // the action's own calls before a wrapper's
 }
 
 export interface BuildInput {
@@ -160,10 +181,7 @@ export interface BuildInput {
  * with forward slashes; values are the file contents.
  */
 export function buildReports(input: BuildInput): Map<string, string> {
-  const root = path.resolve(input.root);
-  const srcDir = path.resolve(root, input.options?.srcDir ?? 'src');
-  const testsDir = path.resolve(root, input.options?.testsDir ?? 'tests');
-  const outDir = path.resolve(root, input.options?.outDir ?? path.join(input.options?.testsDir ?? 'tests', 'skuld-effects'));
+  const { root, srcDir, testsDir, outDir } = resolveLayout(input.root, input.options);
   const { cases: recorded, steps: declaredSteps } = replay(input.records);
 
   // group the test files by the flow or action they mirror

@@ -21,7 +21,7 @@ import { threadId } from 'node:worker_threads';
 
 export type ChannelRecord =
   | { t: 'f'; file: string; flow: string; steps: Array<string | null> }
-  | { t: 'e'; id: string; file: string; name: string; inst: string; action: string; kind: string; target: string; access: string; outcome: string }
+  | { t: 'e'; id: string; file: string; name: string; inst: string; action: string; kind: string; target: string; access: string; outcome: string; wrapper?: string }
   | { t: 'o'; id: string; outcome: string }
   | { t: 'r'; file: string; name: string; inst: string }
   | { t: 'c'; file: string; name: string; tag: string };

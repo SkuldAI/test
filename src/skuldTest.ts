@@ -4,7 +4,7 @@
  */
 import { emit, currentTest, reportEnabled } from './channel.js';
 import type { MutatingOverride } from './access.js';
-import { resolveHoaApi, wrappersOf } from './hoa.js';
+import { resolveHoaApi, wrapperFrames, wrappersOf } from './hoa.js';
 import type { AnyAction, HoaApi } from './hoa.js';
 import { Recorder } from './recorder.js';
 import type { Effect, StepContext } from './recorder.js';
@@ -92,6 +92,8 @@ export interface ExpectedEffect {
   action?: string;
   kind?: 'port' | 'state' | 'response';
   outcome?: 'ok' | 'threw';
+  /** the wrapper that made the call, e.g. 'withIdempotency'; `null` for "the action itself" */
+  wrapper?: string | null;
   /** how many recorded effects this entry stands for (default 1) */
   count?: number;
 }
@@ -133,6 +135,8 @@ interface ResolvedStep extends StepInfo {
   fn: AnyAction;
   /** the name effects are attributed to: the step name, or '#<index>' for an unnamed step */
   label: string;
+  /** stack frame names of the wrapped step, used to tell the wrapper's own calls from the action's */
+  frames?: ReadonlyMap<string, string | null>;
 }
 
 const jsonClone = (v: unknown): unknown => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
@@ -151,7 +155,7 @@ function readSteps(flowId: string, mod: FlowModuleLike, api: HoaApi): ResolvedSt
     const inner = api.innermostAction(fn as AnyAction);
     const name = typeof inner === 'function' && inner.name ? inner.name : null;
     if (name !== null) counts.set(name, (counts.get(name) ?? 0) + 1);
-    return { index, name, wrappers: wrappersOf(fn as AnyAction, api), fn: fn as AnyAction, label: name ?? `#${index}` };
+    return { index, name, wrappers: wrappersOf(fn as AnyAction, api), fn: fn as AnyAction, label: name ?? `#${index}`, frames: wrapperFrames(fn as AnyAction, api) };
   });
 
   for (const step of steps) {
@@ -255,7 +259,7 @@ export function skuldTest(options: SkuldTestOptions): SkuldTest {
 
   /** The step, wrapped so the recorder knows it is running and the run sees `$$.done` and `$$.jump`. */
   const instrument = (step: ResolvedStep, flowId: string, known: ReadonlySet<string>, track: RunTrack): AnyAction => {
-    const ctx: StepContext = { action: step.label, hoa: step.wrappers, index: step.index, flow: flowId };
+    const ctx: StepContext = { action: step.label, hoa: step.wrappers, frames: step.frames, index: step.index, flow: flowId };
 
     const inspect = (result: any): any => {
       const control = result && typeof result === 'object' ? result.$$ : undefined;
@@ -323,10 +327,11 @@ export function skuldTest(options: SkuldTestOptions): SkuldTest {
     && (expected.access === undefined || effect.access === expected.access)
     && (expected.action === undefined || effect.action === expected.action)
     && (expected.kind === undefined || effect.kind === expected.kind)
-    && (expected.outcome === undefined || effect.outcome === expected.outcome);
+    && (expected.outcome === undefined || effect.outcome === expected.outcome)
+    && (expected.wrapper === undefined || (effect.wrapper ?? null) === expected.wrapper);
 
-  const show = (e: { target: string; access?: string; action?: string }): string =>
-    `${e.access ?? 'any'} ${e.target}${e.action ? ` (by ${e.action})` : ''}`;
+  const show = (e: { target: string; access?: string; action?: string; wrapper?: string | null }): string =>
+    `${e.access ?? 'any'} ${e.target}${e.action ? ` (by ${e.action})` : ''}${e.wrapper ? ` (through ${e.wrapper})` : ''}`;
 
   return {
     steps() {
@@ -357,7 +362,7 @@ export function skuldTest(options: SkuldTestOptions): SkuldTest {
         runId: 'skuld-test',
         reportAttempt: () => undefined,
       };
-      const stepCtx: StepContext = { action: step.label, hoa: runOptions.inner ? [] : step.wrappers, index: step.index, flow: flow.id };
+      const stepCtx: StepContext = { action: step.label, hoa: runOptions.inner ? [] : step.wrappers, frames: runOptions.inner ? undefined : step.frames, index: step.index, flow: flow.id };
       const current = unsafe;
       return await recorder.runAs(stepCtx, () => fn(data === undefined ? {} : data, current, ctx));
     },
