@@ -18,7 +18,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     reporters: [
       'default',
-      [path.join(repo, 'dist/vitest-reporter.js'), process.env.SKULD_FIXTURE_OUT ? { outDir: process.env.SKULD_FIXTURE_OUT } : {}],
+      [path.join(repo, 'dist/esm/vitest-reporter.js'), process.env.SKULD_FIXTURE_OUT ? { outDir: process.env.SKULD_FIXTURE_OUT } : {}],
     ],
   },
 });

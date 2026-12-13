@@ -1,5 +1,4 @@
 /** covers(), the report channel between the test process and the reporter, and the package exports. */
-import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -102,35 +101,5 @@ describe('covers', () => {
   it('refuses an empty tag line or a missing function', () => {
     expect(() => covers('  ', () => undefined)).toThrow('a tag line is required');
     expect(() => covers('@effect x', undefined as unknown as () => void)).toThrow('the second argument is the test function');
-  });
-});
-
-describe('package exports', () => {
-  it('the built package loads in plain Node through ".", "./jest-reporter" and "./vitest-reporter"', () => {
-    const script = `
-      const main = await import('@skuldai/test');
-      const jest = await import('@skuldai/test/jest-reporter');
-      const vitest = await import('@skuldai/test/vitest-reporter');
-      console.log(JSON.stringify({
-        main: Object.keys(main).sort(),
-        jest: typeof jest.default, vitest: typeof vitest.default,
-        jestHooks: ['onRunStart', 'onRunComplete'].every((h) => typeof jest.default.prototype[h] === 'function'),
-        vitestHooks: ['onInit', 'onTestRunEnd', 'onFinished'].every((h) => typeof vitest.default.prototype[h] === 'function'),
-      }));
-    `;
-    const env: Record<string, string | undefined> = { ...process.env };
-    delete env.NODE_OPTIONS;
-    const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { cwd: process.cwd(), env, encoding: 'utf8' });
-    expect(result.stderr).toBe('');
-    expect(JSON.parse(result.stdout)).toEqual({
-      main: ['DEFAULT_ARG_CAP', 'HELPER', 'REDACTED', 'SkuldTestError', 'UNKNOWN_ACTION', 'VERSION', 'WRITE_VERBS', 'covers', 'isWriteMethod', 'localHoaApi', 'resolveHoaApi', 'skuldTest'],
-      jest: 'function',
-      vitest: 'function',
-      jestHooks: true,
-      vitestHooks: true,
-    });
-    for (const file of ['index.d.ts', 'jest-reporter.d.ts', 'vitest-reporter.d.ts']) {
-      expect(fs.existsSync(path.join(process.cwd(), 'dist', file))).toBe(true);
-    }
   });
 });

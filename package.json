@@ -2,21 +2,43 @@
   "name": "@skuldai/test",
   "version": "0.1.0",
   "description": "Test helper of the Skuld tests convention: a recording unsafe for @codeinkit/flows actions, step lookup without exports, and a deterministic side-effects report.",
-  "private": true,
+  "keywords": ["skuld", "flows", "codeinkit", "testing", "test-helper", "side-effects", "jest", "jest-reporter", "vitest", "vitest-reporter"],
   "license": "UNLICENSED",
+  "repository": { "type": "git", "url": "git+https://github.com/SkuldAI/test.git" },
+  "homepage": "https://github.com/SkuldAI/test#readme",
+  "bugs": { "url": "https://github.com/SkuldAI/test/issues" },
+  "publishConfig": { "access": "public" },
   "type": "module",
+  "sideEffects": false,
   "engines": { "node": ">=22" },
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./jest-reporter": { "types": "./dist/jest-reporter.d.ts", "default": "./dist/jest-reporter.js" },
-    "./vitest-reporter": { "types": "./dist/vitest-reporter.d.ts", "default": "./dist/vitest-reporter.js" },
+    ".": {
+      "import": { "types": "./dist/esm/index.d.ts", "default": "./dist/esm/index.js" },
+      "require": { "types": "./dist/cjs/index.d.ts", "default": "./dist/cjs/index.js" }
+    },
+    "./jest-reporter": {
+      "import": { "types": "./dist/esm/jest-reporter.d.ts", "default": "./dist/esm/jest-reporter.js" },
+      "require": { "types": "./dist/cjs/jest-reporter.d.ts", "default": "./dist/cjs/jest-reporter.js" }
+    },
+    "./vitest-reporter": {
+      "import": { "types": "./dist/esm/vitest-reporter.d.ts", "default": "./dist/esm/vitest-reporter.js" },
+      "require": { "types": "./dist/cjs/vitest-reporter.d.ts", "default": "./dist/cjs/vitest-reporter.js" }
+    },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "jest-reporter": ["dist/cjs/jest-reporter.d.ts"],
+      "vitest-reporter": ["dist/cjs/vitest-reporter.d.ts"]
+    }
   },
   "files": ["dist", "README.md", "LICENSE", "VERSION"],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node scripts/build.mjs",
+    "prepublishOnly": "npm run build && npm test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run test:jest && npm run test:vitest",
     "pretest:jest": "npm run build",
@@ -25,7 +47,7 @@
     "test:vitest": "vitest run",
     "pretest:determinism": "npm run build",
     "test:determinism": "NODE_OPTIONS='--experimental-vm-modules --no-warnings' jest tests/reporter.e2e.test.ts && vitest run tests/reporter.e2e.test.ts",
-    "report:fixtures": "npm run build && cd fixtures/server && SKULD_TEST_REPORT=1 NODE_OPTIONS='--experimental-vm-modules --no-warnings' jest --config jest.config.cjs && cd ../client && SKULD_TEST_REPORT=1 vitest run --config vitest.config.ts"
+    "report:fixtures": "npm run build && cd fixtures/server && SKULD_TEST_REPORT=1 NODE_OPTIONS='--experimental-vm-modules --no-warnings' jest --config jest.config.cjs && cd ../client && SKULD_TEST_REPORT=1 vitest run --config vitest.config.ts && cd ../cjs && SKULD_TEST_REPORT=1 jest --config jest.config.cjs"
   },
   "peerDependencies": {
     "@codeinkit/flows": "4.0.0-alpha.1",

@@ -22,6 +22,6 @@ module.exports = {
   },
   reporters: [
     'default',
-    [path.join(repo, 'dist/jest-reporter.js'), process.env.SKULD_FIXTURE_OUT ? { outDir: process.env.SKULD_FIXTURE_OUT } : {}],
+    [path.join(repo, 'dist/cjs/jest-reporter.js'), process.env.SKULD_FIXTURE_OUT ? { outDir: process.env.SKULD_FIXTURE_OUT } : {}],
   ],
 };

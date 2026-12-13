@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "helper": "@skuldai/test 0.1.0",
+  "flow": "ping/ping",
+  "sources": {
+    "flow": "sha256:6ea9fec2dd51469ba336e901411e1ee7a37d75b1179070b0d7b8ba801e650b6d",
+    "tests": [
+      "sha256:1b059407f96759ac34c162469f0c851e7aa3e0236d0a4aa85fe2b817f92044c9"
+    ]
+  },
+  "suites": [
+    {
+      "name": "stampPing",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "puts the time on data.at",
+          "covers": [],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "stampPing",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "storePing",
+      "kind": "action",
+      "cases": [
+        {
+          "name": "@effect pings.save - stores the ping once",
+          "covers": [
+            "@effect pings.save"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "storePing",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 2,
+              "wrapper": "withRetry"
+            },
+            {
+              "action": "storePing",
+              "kind": "port",
+              "target": "pings.save",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ping/ping",
+      "kind": "flow",
+      "cases": [
+        {
+          "name": "runs on the engine, loaded with require()",
+          "covers": [
+            "@writes data.at"
+          ],
+          "status": "passed",
+          "effects": [
+            {
+              "action": "stampPing",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 1
+            },
+            {
+              "action": "storePing",
+              "kind": "port",
+              "target": "clock.now",
+              "access": "read",
+              "outcome": "ok",
+              "count": 2,
+              "wrapper": "withRetry"
+            },
+            {
+              "action": "storePing",
+              "kind": "port",
+              "target": "pings.save",
+              "access": "write",
+              "outcome": "ok",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
