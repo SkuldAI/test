@@ -230,11 +230,12 @@ export class Recorder {
   private createProxy(raw: object, info: WrapInfo): object {
     const recorder = this;
     const isFn = typeof raw === 'function';
+    const isArray = Array.isArray(raw);
     const constructible = isFn && Object.prototype.hasOwnProperty.call(raw, 'prototype');
     // The shadow carries no data. It only gives the proxy the right nature (callable, constructible, array).
     const shadow: object = isFn
       ? (constructible ? function shadow() { /* never called */ } : () => undefined)
-      : (Array.isArray(raw) ? [] : {});
+      : (isArray ? [] : {});
     // children of a frozen plain object are frozen when plain; anything below a class instance or a function is not
     const childInfo = (key: string): WrapInfo => ({ path: [...info.path, key], kind: info.kind, frozen: info.frozen });
 
@@ -254,8 +255,10 @@ export class Recorder {
 
         const value = Reflect.get(raw, key, raw);
         if (typeof value === 'function') {
+          // An array is data, not a port: its methods are not recorded and run on the proxy,
+          // so push() on a frozen port array fails as it does on the real frozen array.
+          if (isArray) return value;
           if (PASS_THROUGH.has(key)) return key === 'constructor' ? value : value.bind(raw);
-          return recorder.wrap(value, childInfo(key));
         }
         return recorder.wrap(value, childInfo(key));
       },

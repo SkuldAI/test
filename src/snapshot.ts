@@ -84,8 +84,7 @@ export function snapshotValue(value: unknown, cap: number = DEFAULT_ARG_CAP): un
   const bytes = Buffer.byteLength(json, 'utf8');
   if (bytes <= cap) return safe;
 
-  const note = `[truncated ${bytes} bytes] `;
-  return note + json.slice(0, Math.max(0, cap - note.length));
+  return `[truncated ${bytes} bytes] ${json}`.slice(0, Math.max(0, cap));
 }
 
 export function snapshotArgs(args: readonly unknown[], cap: number = DEFAULT_ARG_CAP): unknown[] {
