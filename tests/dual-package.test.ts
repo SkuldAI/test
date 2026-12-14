@@ -176,7 +176,7 @@ describe('package.json', () => {
   it('is publishable: public, not private, with the repository, and the version of the VERSION file', () => {
     expect(pkg.name).toBe('@skuldai/test');
     expect(pkg.private).toBeUndefined();
-    expect(pkg.license).toBe('UNLICENSED');
+    expect(pkg.license).toBe('MIT');
     expect(pkg.publishConfig).toEqual({ access: 'public' });
     expect(pkg.repository).toEqual({ type: 'git', url: 'git+https://github.com/SkuldAI/test.git' });
     expect(pkg.version).toBe(fs.readFileSync(path.join(repo, 'VERSION'), 'utf8').trim());

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Test helper of the Skuld tests convention: a recording unsafe for @codeinkit/flows actions, step lookup without exports, and a deterministic side-effects report.",
   "keywords": ["skuld", "flows", "codeinkit", "testing", "test-helper", "side-effects", "jest", "jest-reporter", "vitest", "vitest-reporter"],
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/SkuldAI/test.git" },
   "homepage": "https://github.com/SkuldAI/test#readme",
   "bugs": { "url": "https://github.com/SkuldAI/test/issues" },
