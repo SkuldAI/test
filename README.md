@@ -8,7 +8,7 @@ The test helper of the Skuld tests convention for [@codeinkit/flows](https://git
 
 No runtime dependency and no runner import: it uses `Proxy`, never `jest.fn` or `vi.fn`, and works the same on jest and vitest, server and client.
 
-Status: 0.1.0, published on npm as a public package. No license has been chosen yet, so all rights are reserved (see `LICENSE`). Node 22 or later. One package with two builds: ES modules and CommonJS.
+Status: 0.1.0, published on npm as a public package. MIT licensed (see `LICENSE`). Node 22 or later. One package with two builds: ES modules and CommonJS.
 
 ## Install
 
@@ -341,4 +341,8 @@ npm pack --dry-run                                      # look at the file list
 npm publish                                             # runs prepublishOnly: npm run build && npm test
 ```
 
-The package is public (`publishConfig.access`), and only `dist`, `README.md`, `LICENSE`, `VERSION` and `package.json` are packed. `"license": "UNLICENSED"` stays until a license is chosen. The fixture reports hold the version in their `helper` field: run `npm run report:fixtures` after a version change.
+The package is public (`publishConfig.access`), and only `dist`, `README.md`, `LICENSE`, `VERSION` and `package.json` are packed. The package is MIT licensed (`"license": "MIT"`). The fixture reports hold the version in their `helper` field: run `npm run report:fixtures` after a version change.
+
+## License
+
+MIT
