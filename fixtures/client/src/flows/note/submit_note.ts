@@ -10,8 +10,8 @@
  *                        rollbackAndExplain, which ends the flow)
  *   - showSaved          store, toast, back to the list
  */
-import { withFallback, withTimeout } from '@codeinkit/flows-hoa';
-import type { Action } from '@codeinkit/flows';
+import { withFallback, withTimeout } from '@skuldai/flows-hoa';
+import type { Action } from '@skuldai/flows';
 
 import { prepareNote } from '../../actions/note/prepareNote';
 import { rollbackAndExplain } from '../../actions/note/rollbackAndExplain';

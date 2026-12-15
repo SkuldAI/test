@@ -5,8 +5,8 @@
  *   - stampPing    put the time of the ping on data.at
  *   - storePing    store the ping, retried once (the store is idempotent)
  */
-import { withRetry } from '@codeinkit/flows-hoa';
-import type { Action } from '@codeinkit/flows';
+import { withRetry } from '@skuldai/flows-hoa';
+import type { Action } from '@skuldai/flows';
 
 interface PingUnsafe {
   clock: { now(): number };

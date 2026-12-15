@@ -18,8 +18,8 @@
  * Flow-local actions are named functions and are NOT exported: tests reach them by name
  * through the default-exported array.
  */
-import { withIdempotency } from '@codeinkit/flows-hoa';
-import type { Action } from '@codeinkit/flows';
+import { withIdempotency } from '@skuldai/flows-hoa';
+import type { Action } from '@skuldai/flows';
 
 import { ensureEmailIsFree } from '../../actions/account/ensureEmailIsFree';
 import type { AccountDoc, Unsafe } from '../../infra/unsafe';

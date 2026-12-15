@@ -1,6 +1,6 @@
 # @skuldai/test
 
-The test helper of the Skuld tests convention for [@codeinkit/flows](https://github.com/SkuldAI/flows) projects.
+The test helper of the Skuld tests convention for [@skuldai/flows](https://github.com/SkuldAI/flows) projects.
 
 - A **recording `unsafe`** built from your fake ports: every port call, every `unsafe.state` write and every `res` write is recorded and attributed to the step that made it.
 - **Flow-local steps without exports**: a step is reached by its name through the flow's default-exported array, run alone or with the flow run up to it on your real engine.
@@ -16,7 +16,7 @@ Status: 0.1.1, published on npm as a public package. MIT licensed (see `LICENSE`
 npm i -D @skuldai/test
 ```
 
-Optional peers: `@codeinkit/flows` 4.0.0-alpha.1 (you pass your own `Flows` class in, so no second copy of the engine is loaded), `@codeinkit/flows-hoa` 0.2.0-alpha.1 (used to read wrapper metadata when installed; a local reader of the same metadata is the fallback), `jest` or `vitest` (only for the reporters).
+Optional peers: `@skuldai/flows` 4.0.0 (you pass your own `Flows` class in, so no second copy of the engine is loaded), `@skuldai/flows-hoa` 0.2.0 (used to read wrapper metadata when installed; a local reader of the same metadata is the fallback), `jest` or `vitest` (only for the reporters).
 
 ### ES modules or CommonJS
 
@@ -75,7 +75,7 @@ Every step of a flow should be a uniquely named function. A case that proves one
 A complete example lives in `fixtures/server` (jest) and `fixtures/client` (vitest).
 
 ```ts
-import { Flows } from '@codeinkit/flows';
+import { Flows } from '@skuldai/flows';
 import { covers, skuldTest } from '@skuldai/test';
 import * as createAccount from '../../../src/flows/account/create';
 import { fakePorts, fakeReq } from '../../support/fakes';

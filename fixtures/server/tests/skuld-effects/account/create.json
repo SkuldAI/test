@@ -3,9 +3,9 @@
   "helper": "@skuldai/test 0.1.1",
   "flow": "account/create",
   "sources": {
-    "flow": "sha256:46a23527793b24311d079bf22c4a238b286642117510c8633e0b46c6697c195c",
+    "flow": "sha256:d3879a297b76437ab8f1148159088d0de5f63079f799dec10db9e53a4843a872",
     "tests": [
-      "sha256:718cff6413617f43634b22398924aaf3150f54d9c85ef285071e41927a714478"
+      "sha256:67093b2c3450c7016e5aaa85f2ddb10e1f012a048537f9f2aa0d333016de77df"
     ]
   },
   "suites": [

@@ -1,5 +1,5 @@
 /**
- * Higher-order action metadata (`@codeinkit/flows-hoa`).
+ * Higher-order action metadata (`@skuldai/flows-hoa`).
  *
  * The real package is preferred: it is loaded from the project (the current working directory)
  * when it is installed. When it is absent, a local reader of the same metadata is used. Both
@@ -40,7 +40,7 @@ function localInnermostAction(fn: AnyAction): AnyAction {
   return current;
 }
 
-/** The fallback used when `@codeinkit/flows-hoa` is not installed. */
+/** The fallback used when `@skuldai/flows-hoa` is not installed. */
 export const localHoaApi: HoaApi = Object.freeze({
   getHoaMeta: localGetHoaMeta,
   innermostAction: localInnermostAction,
@@ -58,9 +58,16 @@ function loadPackage(): HoaApi | undefined {
     if (!nodeModule || !nodePath) return undefined;
 
     const requireFromProject = nodeModule.createRequire(nodePath.join(proc.cwd(), 'skuld-test-resolve.js'));
-    const pkg = requireFromProject('@codeinkit/flows-hoa');
-    if (pkg && typeof pkg.getHoaMeta === 'function' && typeof pkg.innermostAction === 'function') {
-      return { getHoaMeta: pkg.getHoaMeta, innermostAction: pkg.innermostAction };
+    // the current name first, then the name the package had before the move to the @skuldai scope
+    for (const name of ['@skuldai/flows-hoa', '@codeinkit/flows-hoa']) {
+      try {
+        const pkg = requireFromProject(name);
+        if (pkg && typeof pkg.getHoaMeta === 'function' && typeof pkg.innermostAction === 'function') {
+          return { getHoaMeta: pkg.getHoaMeta, innermostAction: pkg.innermostAction };
+        }
+      } catch {
+        // not installed under this name: the next one is tried
+      }
     }
   } catch {
     // not installed, or not loadable here: the local reader is used

@@ -1,7 +1,7 @@
 /** runStep, runUntil, runThrough, runFlow on the real engine; attribution; HOA wrappers (spec 3.3, risks). */
-import { Flows } from '@codeinkit/flows';
-import { ActionTimeoutError, createMemoryIdempotencyStore, getHoaMeta, innermostAction, withFallback, withIdempotency, withRetry, withTimeout } from '@codeinkit/flows-hoa';
-import type { Action } from '@codeinkit/flows';
+import { Flows } from '@skuldai/flows';
+import { ActionTimeoutError, createMemoryIdempotencyStore, getHoaMeta, innermostAction, withFallback, withIdempotency, withRetry, withTimeout } from '@skuldai/flows-hoa';
+import type { Action } from '@skuldai/flows';
 
 import { skuldTest, SkuldTestError } from '../src/index';
 import type { SkuldTestOptions } from '../src/index';

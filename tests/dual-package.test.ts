@@ -70,8 +70,8 @@ describe('the CommonJS build', () => {
       const main = require('@skuldai/test');
       const JestReporter = require('@skuldai/test/jest-reporter');
       const VitestReporter = require('@skuldai/test/vitest-reporter');
-      const { Flows } = require('@codeinkit/flows');
-      const { withRetry } = require('@codeinkit/flows-hoa');
+      const { Flows } = require('@skuldai/flows');
+      const { withRetry } = require('@skuldai/flows-hoa');
 
       async function storePing(data, unsafe) { await unsafe.pings.save(data); unsafe.state.stored = true; return data; }
       const flow = { default: [withRetry(storePing, { maxAttempts: 1, idempotent: true })] };

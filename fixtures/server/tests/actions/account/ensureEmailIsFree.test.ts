@@ -1,4 +1,4 @@
-import { Flows } from '@codeinkit/flows';
+import { Flows } from '@skuldai/flows';
 import { skuldTest } from '@skuldai/test';
 
 import { ensureEmailIsFree } from '../../../src/actions/account/ensureEmailIsFree';
