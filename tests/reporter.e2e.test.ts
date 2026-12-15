@@ -67,7 +67,7 @@ beforeAll(() => {
 });
 
 const staleReport = (key: 'flow' | 'action', id: string) =>
-  `${JSON.stringify({ schema: 1, helper: '@skuldai/test 0.1.0', [key]: id, sources: { [key]: 'missing', tests: [] }, suites: [] }, null, 2)}\n`;
+  `${JSON.stringify({ schema: 1, helper: '@skuldai/test 0.1.1', [key]: id, sources: { [key]: 'missing', tests: [] }, suites: [] }, null, 2)}\n`;
 
 /** An out dir as an earlier run left it: reports of a flow and an action that are gone, and files that are not ours. */
 function seededOut(): { out: string; seeded: Record<string, string> } {
@@ -147,7 +147,7 @@ describe('reporter determinism', () => {
       expect(text).toBe(`${JSON.stringify(report, null, 2)}\n`);
       expect(Object.keys(report)).toEqual(['schema', 'helper', name.startsWith('actions/') ? 'action' : 'flow', 'sources', 'suites']);
       expect(report.schema).toBe(1);
-      expect(report.helper).toBe('@skuldai/test 0.1.0');
+      expect(report.helper).toBe('@skuldai/test 0.1.1');
       expect(text).not.toContain(repo);
       expect(text).not.toContain('"args"');
       for (const suite of report.suites) {

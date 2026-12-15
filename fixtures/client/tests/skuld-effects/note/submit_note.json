@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "helper": "@skuldai/test 0.1.0",
+  "helper": "@skuldai/test 0.1.1",
   "flow": "note/submit_note",
   "sources": {
     "flow": "sha256:bbfea4b2a9241896500ee13ded65854f5b2b39c746c66bdee308b55e1a9f784d",

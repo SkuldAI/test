@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "helper": "@skuldai/test 0.1.0",
+  "helper": "@skuldai/test 0.1.1",
   "flow": "account/create",
   "sources": {
     "flow": "sha256:46a23527793b24311d079bf22c4a238b286642117510c8633e0b46c6697c195c",

@@ -1,6 +1,6 @@
 {
   "name": "@skuldai/test",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Test helper of the Skuld tests convention: a recording unsafe for @codeinkit/flows actions, step lookup without exports, and a deterministic side-effects report.",
   "keywords": ["skuld", "flows", "codeinkit", "testing", "test-helper", "side-effects", "jest", "jest-reporter", "vitest", "vitest-reporter"],
   "license": "MIT",

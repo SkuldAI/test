@@ -288,7 +288,7 @@ describe('version', () => {
     expect(pkg.name).toBe('@skuldai/test');
     expect(pkg.version).toBe(VERSION);
     expect(fs.readFileSync(path.join(process.cwd(), 'VERSION'), 'utf8')).toBe(`${VERSION}\n`);
-    expect(HELPER).toBe('@skuldai/test 0.1.0');
+    expect(HELPER).toBe('@skuldai/test 0.1.1');
   });
 
   it('has no runtime dependency, and the engine and the runners are optional peers', () => {

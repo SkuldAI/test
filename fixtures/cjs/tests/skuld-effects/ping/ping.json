@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "helper": "@skuldai/test 0.1.0",
+  "helper": "@skuldai/test 0.1.1",
   "flow": "ping/ping",
   "sources": {
     "flow": "sha256:6ea9fec2dd51469ba336e901411e1ee7a37d75b1179070b0d7b8ba801e650b6d",

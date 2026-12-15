@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "helper": "@skuldai/test 0.1.0",
+  "helper": "@skuldai/test 0.1.1",
   "action": "note/showSaved",
   "sources": {
     "action": "sha256:1cace8bb54a967322d70b6a72082a0c7300662514b4e3c9ba4c7be35ee054be6",

@@ -1,6 +1,6 @@
 # @skuldai/test
 
-The test helper of the Skuld tests convention for [@codeinkit/flows](https://github.com/CodeInKit/flows) projects.
+The test helper of the Skuld tests convention for [@codeinkit/flows](https://github.com/SkuldAI/flows) projects.
 
 - A **recording `unsafe`** built from your fake ports: every port call, every `unsafe.state` write and every `res` write is recorded and attributed to the step that made it.
 - **Flow-local steps without exports**: a step is reached by its name through the flow's default-exported array, run alone or with the flow run up to it on your real engine.
@@ -8,7 +8,7 @@ The test helper of the Skuld tests convention for [@codeinkit/flows](https://git
 
 No runtime dependency and no runner import: it uses `Proxy`, never `jest.fn` or `vi.fn`, and works the same on jest and vitest, server and client.
 
-Status: 0.1.0, published on npm as a public package. MIT licensed (see `LICENSE`). Node 22 or later. One package with two builds: ES modules and CommonJS.
+Status: 0.1.1, published on npm as a public package. MIT licensed (see `LICENSE`). Node 22 or later. One package with two builds: ES modules and CommonJS.
 
 ## Install
 
@@ -227,7 +227,7 @@ Output, one file per test file's flow or action:
 ```json
 {
   "schema": 1,
-  "helper": "@skuldai/test 0.1.0",
+  "helper": "@skuldai/test 0.1.1",
   "flow": "account/create",
   "sources": {
     "flow": "sha256:<hash of src/flows/account/create.ts>",

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "helper": "@skuldai/test 0.1.0",
+  "helper": "@skuldai/test 0.1.1",
   "action": "account/ensureEmailIsFree",
   "sources": {
     "action": "sha256:1d25605ada8bf3858dff7f4256edf706a873edcdc4fe95de24e93ae18e8935fd",
