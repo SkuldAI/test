@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "helper": "@skuldai/test 0.1.0",
+  "helper": "@skuldai/test 0.1.1",
   "flow": "note/submit_note",
   "sources": {
-    "flow": "sha256:bbfea4b2a9241896500ee13ded65854f5b2b39c746c66bdee308b55e1a9f784d",
+    "flow": "sha256:61f09de1e27abd8fa4e685ab224305a346bebc361648a08bd82c666ef03ba69e",
     "tests": [
-      "sha256:06f0d8f06e4003d3d2934d1d3a897c40bdba1fb3e011d1537df3ca4c564ebe8a"
+      "sha256:1984f44a640be9d3d91ab8e675ff38d2c94e0e4d5041588559861410f00c7fb2"
     ]
   },
   "suites": [

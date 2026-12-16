@@ -1,5 +1,5 @@
 /** A CommonJS test file: ts-jest compiles these imports to require() calls. */
-import { Flows } from '@codeinkit/flows';
+import { Flows } from '@skuldai/flows';
 import { VERSION, covers, skuldTest } from '@skuldai/test';
 
 import * as ping from '../../../src/flows/ping/ping';

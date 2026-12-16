@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "helper": "@skuldai/test 0.1.0",
+  "helper": "@skuldai/test 0.1.1",
   "flow": "ping/ping",
   "sources": {
-    "flow": "sha256:6ea9fec2dd51469ba336e901411e1ee7a37d75b1179070b0d7b8ba801e650b6d",
+    "flow": "sha256:949360f3d8f84e0757987b71067c8a772e2448f83df33feb79d7ccc600778db7",
     "tests": [
-      "sha256:1b059407f96759ac34c162469f0c851e7aa3e0236d0a4aa85fe2b817f92044c9"
+      "sha256:5d96b5704a0a90c1078f666dcb2e6f654b0f0803f38a446ff7864e7a381199d9"
     ]
   },
   "suites": [

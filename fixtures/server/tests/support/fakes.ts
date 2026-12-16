@@ -3,7 +3,7 @@
  * `unsafe` of @skuldai/test tracks the calls, so these tests run on jest and on vitest alike.
  */
 import { Readable } from 'node:stream';
-import { createMemoryIdempotencyStore } from '@codeinkit/flows-hoa';
+import { createMemoryIdempotencyStore } from '@skuldai/flows-hoa';
 
 import type { AccountDoc, Ports } from '../../src/infra/unsafe';
 

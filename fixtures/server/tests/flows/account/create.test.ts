@@ -1,4 +1,4 @@
-import { Flows } from '@codeinkit/flows';
+import { Flows } from '@skuldai/flows';
 import { covers, skuldTest } from '@skuldai/test';
 
 import * as createAccount from '../../../src/flows/account/create';

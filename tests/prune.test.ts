@@ -7,7 +7,7 @@ import { decideFullRunJest, decideFullRunVitest, pruneMessage, pruneStaleReports
 import { buildReports, writeReports } from '../src/report';
 
 const report = (key: 'flow' | 'action', id: string, extra: object = {}) =>
-  `${JSON.stringify({ schema: 1, helper: '@skuldai/test 0.1.0', [key]: id, sources: { [key]: 'missing', tests: [] }, suites: [], ...extra }, null, 2)}\n`;
+  `${JSON.stringify({ schema: 1, helper: '@skuldai/test 0.1.1', [key]: id, sources: { [key]: 'missing', tests: [] }, suites: [], ...extra }, null, 2)}\n`;
 
 /** A flows root with one live flow, one live shared action, and reports of things that are gone. */
 function project() {

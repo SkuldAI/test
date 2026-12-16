@@ -288,17 +288,17 @@ describe('version', () => {
     expect(pkg.name).toBe('@skuldai/test');
     expect(pkg.version).toBe(VERSION);
     expect(fs.readFileSync(path.join(process.cwd(), 'VERSION'), 'utf8')).toBe(`${VERSION}\n`);
-    expect(HELPER).toBe('@skuldai/test 0.1.0');
+    expect(HELPER).toBe('@skuldai/test 0.1.1');
   });
 
   it('has no runtime dependency, and the engine and the runners are optional peers', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
     expect(pkg.dependencies).toBeUndefined();
-    for (const name of ['@codeinkit/flows', '@codeinkit/flows-hoa', 'jest', 'vitest']) {
+    for (const name of ['@skuldai/flows', '@skuldai/flows-hoa', 'jest', 'vitest']) {
       expect(pkg.peerDependenciesMeta[name]).toEqual({ optional: true });
     }
     const sources = fs.readdirSync(path.join(process.cwd(), 'src')).map((f) => fs.readFileSync(path.join(process.cwd(), 'src', f), 'utf8')).join('\n');
     expect(sources).not.toMatch(/\b(jest|vi)\.fn\b/);
-    expect(sources).not.toMatch(/from '(vitest|jest|@jest\/globals|@codeinkit\/[a-z-]+)'/);
+    expect(sources).not.toMatch(/from '(vitest|jest|@jest\/globals|@(?:skuldai|codeinkit)\/[a-z-]+)'/);
   });
 });

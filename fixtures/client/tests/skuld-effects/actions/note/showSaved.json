@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "helper": "@skuldai/test 0.1.0",
+  "helper": "@skuldai/test 0.1.1",
   "action": "note/showSaved",
   "sources": {
     "action": "sha256:1cace8bb54a967322d70b6a72082a0c7300662514b4e3c9ba4c7be35ee054be6",
     "tests": [
-      "sha256:52bb90c091d1b8168da2e46ca9e482184257eef931fc26bf85bfde6f5bd73658"
+      "sha256:034e3f8509a25cf57a3c037093c90adbe00b4d4ed067084fb18464287f868e32"
     ]
   },
   "suites": [

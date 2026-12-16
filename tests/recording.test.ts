@@ -1,6 +1,6 @@
 /** The recording unsafe: ports, model classes, state, res, access, redaction, frozen ports. */
-import { Flows, deepFreeze } from '@codeinkit/flows';
-import { createMemoryIdempotencyStore, defineHoa, withFallback, withIdempotency, withRetry } from '@codeinkit/flows-hoa';
+import { Flows, deepFreeze } from '@skuldai/flows';
+import { createMemoryIdempotencyStore, defineHoa, withFallback, withIdempotency, withRetry } from '@skuldai/flows-hoa';
 
 import { REDACTED, WRITE_VERBS, isWriteMethod, skuldTest } from '../src/index';
 import type { SkuldTestOptions } from '../src/index';

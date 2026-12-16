@@ -1,5 +1,5 @@
 /** The ports of the fixture server, and the unsafe object every action receives. */
-import type { IdempotencyStore } from '@codeinkit/flows-hoa';
+import type { IdempotencyStore } from '@skuldai/flows-hoa';
 
 export interface AccountDoc {
   _id: string;

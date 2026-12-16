@@ -1,7 +1,7 @@
 /** Step names, wrappers, and reaching steps by name or by index (spec 3.2, 3.3). */
-import { Flows } from '@codeinkit/flows';
-import { defineHoa, getHoaMeta, innermostAction, withFallback, withIdempotency, withRetry, withTimeout } from '@codeinkit/flows-hoa';
-import type { Action } from '@codeinkit/flows';
+import { Flows } from '@skuldai/flows';
+import { defineHoa, getHoaMeta, innermostAction, withFallback, withIdempotency, withRetry, withTimeout } from '@skuldai/flows-hoa';
+import type { Action } from '@skuldai/flows';
 
 import { localHoaApi, resolveHoaApi, skuldTest, SkuldTestError } from '../src/index';
 

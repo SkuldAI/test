@@ -9,7 +9,7 @@ import type { AnyAction, HoaApi } from './hoa.js';
 import { Recorder } from './recorder.js';
 import type { Effect, StepContext } from './recorder.js';
 
-/** What the helper needs from the project's engine instance (`@codeinkit/flows` v4). */
+/** What the helper needs from the project's engine instance (`@skuldai/flows` v4). */
 export interface FlowsLike {
   register(name: string, flow: ReadonlyArray<AnyAction>): void;
   execute(name: string, input: any, scope?: any, options?: any): Promise<any>;
@@ -45,7 +45,7 @@ export interface SkuldTestOptions {
   freezePorts?: boolean;
   /** cap of one argument snapshot in bytes (default 2048) */
   argCap?: number;
-  /** `getHoaMeta` and `innermostAction` to use instead of the installed `@codeinkit/flows-hoa` */
+  /** `getHoaMeta` and `innermostAction` to use instead of the installed `@skuldai/flows-hoa` */
   hoa?: Partial<HoaApi>;
 }
 
@@ -184,7 +184,7 @@ function copyFunctionIdentity(target: Function, source: Function): void {
 export function skuldTest(options: SkuldTestOptions): SkuldTest {
   if (!options || typeof options !== 'object') throw new SkuldTestError('skuldTest: options are required.');
   const { Flows, flow } = options;
-  if (typeof Flows !== 'function') throw new SkuldTestError('skuldTest: pass the project\'s engine class as `Flows` (import { Flows } from \'@codeinkit/flows\').');
+  if (typeof Flows !== 'function') throw new SkuldTestError('skuldTest: pass the project\'s engine class as `Flows` (import { Flows } from \'@skuldai/flows\').');
   if (!flow || typeof flow.id !== 'string' || flow.id === '') throw new SkuldTestError('skuldTest: `flow: { id, module }` is required.');
   if (!options.ports || typeof options.ports !== 'object') throw new SkuldTestError('skuldTest: `ports` is required (the project\'s fake ports).');
 
